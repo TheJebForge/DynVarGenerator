@@ -25,6 +25,64 @@ namespace DynVarGenerator
             {'!', "exc"},
             {'\'', ""}
         };
+        private readonly Dictionary<string, string> _MMD = new Dictionary<string, string>
+        {
+            {"恐ろしい子！","mmd.EyeFunky"},
+            {"ハイライト消","mmd.EyeHioff"},
+            {"映り込み消","mmd.EyeRefoff"},
+            {"ウィンク右","mmd.Winka"},
+            {"ウィンク２","mmd.Winkb"},
+            {"ｳｨﾝｸ２右","mmd.Winkc"},
+            {"てへぺろ２","mmd.Bero_tehe2"},
+            {"口角上げ","mmd.MouseUP"},
+            {"口角下げ","mmd.MouseDW"},
+            {"口横広げ","mmd.MouseWD"},
+            {"歯無し上","mmd.ToothAnon"},
+            {"歯無し下","mmd.ToothBnon"},
+            {"まばたき","mmd.Blink"},
+            {"瞳縦潰れ","mmd.EyeSmallv"},
+            {"はちゅ目","mmd.o_o"},
+            {"てへぺろ","mmd.Bero_tehe"},
+            {"なごみω","mmd.HowawaOmega"},
+            {"にやり２","mmd.Niyari2"},
+            {"にっこり","mmd.Smile"},
+            {"ウィンク","mmd.Wink"},
+            {"わぉ?!","mmd.Wao"},
+            {"悲しむ","mmd.Wail"},
+            {"にやり","mmd.Niyari"},
+            {"なごみ","mmd.Howawa"},
+            {"びっくり","mmd.Haaaa"},
+            {"じと目","mmd.Jito_eye"},
+            {"ぺろっ","mmd.Pero"},
+            {"真面目","mmd.Serious"},
+            {"にこり","mmd.Smily"},
+            {"はぁと","mmd.EyeHeart"},
+            {"はぅ","mmd.SquintEyes"},
+            {"星目","mmd.EyeStar"},
+            {"瞳小","mmd.EyeSmall"},
+            {"光下","mmd.EyeUnderli"},
+            {"喜び","mmd.Joy"},
+            {"敵意","mmd.Hostility"},
+            {"ω□","mmd.OmegaSquare"},
+            {"ｷﾘｯ","mmd.Kiri_eye"},
+            {"笑い","mmd.Smile"},
+            {"困る","mmd.Trouble"},
+            {"怒り","mmd.Get angry"},
+            {"あ２","mmd.a2"},
+            {"上","mmd.UP"},
+            {"下","mmd.Down"},
+            {"あ","mmd.a"},
+            {"い","mmd.i"},
+            {"う","mmd.u"},
+            {"え","mmd.e"},
+            {"お","mmd.o"},
+            {"ん","mmd.n"},
+            {"▲","mmd.Mouse_1"},
+            {"∧","mmd.Mouse_2"},
+            {"□","mmd.SquareMouth"},
+            {"ワ","mmd.Wa"},
+            {"ω","mmd.Omega"}
+        };
 
         UIBuilder _uiPanel;
 
@@ -32,7 +90,9 @@ namespace DynVarGenerator
         ReferenceMultiplexer<IWorldElement> _fields;
         public ValueField<int> DynVarMode;
         public ValueField<int> DynVarPlacementMode;
+        public ValueField<int> DynVarPlacementModeDriver;
         public ReferenceField<Slot> DynVarSlot;
+        public ReferenceField<Slot> DynVarDriverSlot;
 
         public Wizard(Slot slot) {
             _wizardRoot = slot;
@@ -52,7 +112,10 @@ namespace DynVarGenerator
             DynVarPlacementMode = data.AttachComponent<ValueField<int>>();
             DynVarPlacementMode.Value.Value = 1;
             
+            DynVarPlacementModeDriver = data.AttachComponent<ValueField<int>>();
+            DynVarPlacementModeDriver.Value.Value = 1;
             DynVarSlot = data.AttachComponent<ReferenceField<Slot>>();
+            DynVarDriverSlot = data.AttachComponent<ReferenceField<Slot>>();
         }
 
         void PreparePanel() {
@@ -216,6 +279,17 @@ namespace DynVarGenerator
             return variableName;
         }
 
+        string ReplaceMMD(string variableName){
+            var result = variableName;
+
+            foreach(var stringcheck in _MMD.Keys)
+            {
+                result = result.Replace(stringcheck, _MMD[stringcheck]);
+            }
+
+            return result;
+        }
+
         string FormatName(string format, IWorldElement element, Slot targetSlot) {
             string elementName = element.Name;
 
@@ -252,7 +326,7 @@ namespace DynVarGenerator
                     break;
             }
 
-            return ReplaceForbiddenCharacters(string.Format(
+            return ReplaceForbiddenCharacters(ReplaceMMD(string.Format(
                 format,
                 elementName,
                 elementSlot.Name,
@@ -261,7 +335,7 @@ namespace DynVarGenerator
                 curValueSlotName,
                 curValueSlotTag,
                 targetSlot.Name,
-                targetSlot.Tag));
+                targetSlot.Tag)));
         }
 
         void CreateDynVarSpace(IWorldElement element, Slot targetSlot) {
@@ -355,17 +429,17 @@ namespace DynVarGenerator
             dynVar.Value.Value = (T)field.BoxedValue;
         }
 
-        bool CreateDynDriver(IWorldElement element, Slot targetSlot) {
+        bool CreateDynDriver(IWorldElement element, Slot targetSlot, Slot targetDriverSlot) {
             switch (element) {
                 case ISyncRef syncRef:
                     GetType().GetMethod("AttachDynRefDriver")
                         ?.MakeGenericMethod(syncRef.TargetType)
-                        .Invoke(this, new object[] { syncRef, targetSlot });
+                        .Invoke(this, new object[] { syncRef, targetSlot, targetDriverSlot });
                     break;
                 case IField field:
                     GetType().GetMethod("AttachDynValueDriver")
                         ?.MakeGenericMethod(field.ValueType)
-                        .Invoke(this, new object[] { field, targetSlot });
+                        .Invoke(this, new object[] { field, targetSlot, targetDriverSlot });
                     break;
                 default:
                     return false;
@@ -374,7 +448,7 @@ namespace DynVarGenerator
             return true;
         } 
         
-        public void AttachDynRefDriver<T>(ISyncRef element, Slot targetSlot) where T : class, IWorldElement {
+        public void AttachDynRefDriver<T>(ISyncRef element, Slot targetSlot, Slot targetDriverSlot) where T : class, IWorldElement {
             DynamicReferenceVariableDriver<T> dynVar = targetSlot.AttachComponent<DynamicReferenceVariableDriver<T>>();
             dynVar.VariableName.Value = FormatName(_wizardSettings.DynVarNameFormat, element, targetSlot);
 
@@ -383,7 +457,12 @@ namespace DynVarGenerator
 
             if(element.IsDriven && _wizardSettings.DriveNewDynvar)
             {
-                DynamicReferenceVariable<T> dynvar_replacement = targetSlot.AttachComponent<DynamicReferenceVariable<T>>();
+                if (DynVarPlacementModeDriver.Value.Value == 0)
+                {
+                    targetDriverSlot = ((RefDrive<T>)element.ActiveLink).Component.Slot;
+                }
+                    
+                DynamicReferenceVariable<T> dynvar_replacement = targetDriverSlot.AttachComponent<DynamicReferenceVariable<T>>();
                 dynvar_replacement.VariableName.Value = FormatName(_wizardSettings.DynVarNameFormat, element, targetSlot);
 
                 ((RefDrive<T>)element.ActiveLink).Value = dynvar_replacement.Reference;
@@ -393,7 +472,7 @@ namespace DynVarGenerator
             dynVar.Target.Target = (SyncRef<T>)element;
         }
         
-        public void AttachDynValueDriver<T>(IField element, Slot targetSlot) {
+        public void AttachDynValueDriver<T>(IField element, Slot targetSlot, Slot targetDriverSlot) {
             DynamicValueVariableDriver<T> dynVar = targetSlot.AttachComponent<DynamicValueVariableDriver<T>>();
             dynVar.VariableName.Value = FormatName(_wizardSettings.DynVarNameFormat, element, targetSlot);
 
@@ -402,7 +481,12 @@ namespace DynVarGenerator
 
             if (element.IsDriven && _wizardSettings.DriveNewDynvar)
             {
-                DynamicValueVariable<T> dynvar_replacement = targetSlot.AttachComponent<DynamicValueVariable<T>>();
+                if (DynVarPlacementModeDriver.Value.Value == 0)
+                {
+                    targetDriverSlot = ((FieldDrive<T>)element.ActiveLink).Component.Slot;
+                }
+
+                DynamicValueVariable<T> dynvar_replacement = targetDriverSlot.AttachComponent<DynamicValueVariable<T>>();
                 dynvar_replacement.VariableName.Value = FormatName(_wizardSettings.DynVarNameFormat, element, targetSlot);
 
                 ((FieldDrive<T>)element.ActiveLink).Value = dynvar_replacement.Value.ReferenceID;
@@ -412,17 +496,17 @@ namespace DynVarGenerator
             dynVar.Target.Target = (IField<T>)element;
         }
         
-        bool CreateDynDrivenValueCopy(IWorldElement element, Slot targetSlot) {
+        bool CreateDynDrivenValueCopy(IWorldElement element, Slot targetSlot, Slot targetDriverSlot) {
             switch (element) {
                 case ISyncRef syncRef:
                     GetType().GetMethod("AttachDynDrivenRefCopy")
                         ?.MakeGenericMethod(syncRef.TargetType)
-                        .Invoke(this, new object[] { syncRef, targetSlot });
+                        .Invoke(this, new object[] { syncRef, targetSlot, targetDriverSlot });
                     break;
                 case IField field:
                     GetType().GetMethod("AttachDynDrivenValueCopy")
                         ?.MakeGenericMethod(field.ValueType)
-                        .Invoke(this, new object[] { field, targetSlot });
+                        .Invoke(this, new object[] { field, targetSlot, targetDriverSlot });
                     break;
                 default:
                     return false;
@@ -431,24 +515,33 @@ namespace DynVarGenerator
             return true;
         } 
         
-        public void AttachDynDrivenRefCopy<T>(ISyncRef element, Slot targetSlot) 
+        public void AttachDynDrivenRefCopy<T>(ISyncRef element, Slot targetSlot, Slot targetDriverSlot) 
             where T : class, IWorldElement
         {
             DynamicReferenceVariableDriver<SyncRef<T>> dynVar = targetSlot.AttachComponent<DynamicReferenceVariableDriver<SyncRef<T>>>();
             dynVar.VariableName.Value = FormatName(_wizardSettings.DynVarNameFormat, element, targetSlot);
 
-            ReferenceCopy<T> refCopy = targetSlot.AttachComponent<ReferenceCopy<T>>();
+            if (DynVarPlacementModeDriver.Value.Value == 0)
+            {
+                targetDriverSlot = ((RefDrive<T>)element.ActiveLink).Component.Slot;
+            }
+            ReferenceCopy<T> refCopy = targetDriverSlot.AttachComponent<ReferenceCopy<T>>();
             dynVar.Target.Value = refCopy.Source.ReferenceID;
 
             refCopy.Target.Target = (SyncRef<T>)element;
             refCopy.WriteBack.Value = _wizardSettings.WriteBack;
         }
         
-        public void AttachDynDrivenValueCopy<T>(IField element, Slot targetSlot) {
+        public void AttachDynDrivenValueCopy<T>(IField element, Slot targetSlot, Slot targetDriverSlot) {
             DynamicReferenceVariableDriver<IField<T>> dynVar = targetSlot.AttachComponent<DynamicReferenceVariableDriver<IField<T>>>();
             dynVar.VariableName.Value = FormatName(_wizardSettings.DynVarNameFormat, element, targetSlot);
 
-            ValueCopy<T> valueCopy = targetSlot.AttachComponent<ValueCopy<T>>();
+
+            if (DynVarPlacementModeDriver.Value.Value == 0)
+            {
+                targetDriverSlot = ((FieldDrive<T>)element.ActiveLink).Component.Slot;
+            }
+            ValueCopy<T> valueCopy = targetDriverSlot.AttachComponent<ValueCopy<T>>();
             dynVar.Target.Value = valueCopy.Source.ReferenceID;
 
             valueCopy.Target.Target = (IField<T>)element;
@@ -457,8 +550,9 @@ namespace DynVarGenerator
         
         void CreateDynVars(IButton button, ButtonEventData eventData) {
             Slot targetSlot = DynVarSlot.Reference.Target;
+            Slot driverSlot = DynVarDriverSlot.Reference.Target;
 
-            if (targetSlot != null || DynVarPlacementMode.Value.Value == 0) {
+            if ((targetSlot != null || DynVarPlacementMode.Value.Value == 0) && ((driverSlot ?? targetSlot) != null)) {
                 int mode = DynVarMode.Value.Value;
                 int countProcessed = 0;
 
@@ -501,8 +595,8 @@ namespace DynVarGenerator
                         {
                             switch (mode)
                             {
-                                case 2 when CreateDynDriver(element, whereToCreate):
-                                case 3 when CreateDynDrivenValueCopy(element, whereToCreate):
+                                case 2 when CreateDynDriver(element, whereToCreate, (driverSlot ?? targetSlot)):
+                                case 3 when CreateDynDrivenValueCopy(element, whereToCreate, (driverSlot ?? targetSlot)):
                                     countProcessed++;
                                     break;
                             }
