@@ -54,6 +54,10 @@ namespace DynVarGenerator
             ui.ValueRadio("Under each element's slot", _wizard.DynVarPlacementMode.Value, 0);
             ui.ValueRadio("Under specific slot", _wizard.DynVarPlacementMode.Value, 1);
             SyncMemberEditorBuilder.Build(_wizard.DynVarSlot.Reference, null, null, ui);
+            ui.Text("Where to create DynVarDrivers").AutoSizeMax.Value = 20;
+            ui.ValueRadio("Under each driver's slot", _wizard.DynVarPlacementModeDriver.Value, 0);
+            ui.ValueRadio("Under specific slot", _wizard.DynVarPlacementModeDriver.Value, 1);
+            SyncMemberEditorBuilder.Build(_wizard.DynVarDriverSlot.Reference, null, null, ui);
             ui.Empty("Gap");
             ui.Text("Dynamic Variable Spaces").AutoSizeMax.Value = 20;
             ui.Checkbox("Create Dynamic Variable Spaces", DynamicVariableSpaces).State.OnValueChange += field => DynamicVariableSpaces = field.Value;
